@@ -1,4 +1,4 @@
-# 阿龙专用 · 极核智行 + CarWithin 整合版
+#  极核智行 + CarWithin 整合版
 
 极核（ZEEHO）AE5i Pro 车主的自用 iOS 客户端：以「极核智行」为主干，第二页替换为 CarWithin 接收端，原投屏模块整套移除，其余三页保持原样。
 
