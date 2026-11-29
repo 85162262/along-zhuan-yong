@@ -8,7 +8,7 @@
 ## 下载
 
 - Release：[V1.35.3 自动签到与社区盲盒](https://github.com/l85162262-lab/along-zhuan-yong/releases/tag/V1.35.3)
-- 安装包：`ALong-1.35.3-自动签到与社区盲盒-unsigned.ipa`
+- 安装包：`ALong-1.35.3-unsigned.ipa`
 - 大小：7,881,520 字节
 - SHA-256：`0C7C864B58B5812CF7786C4F3BB8E7B769BF0D3619DCA9A39030DC99C81A6A38`
 - 未签名，需用 Sideloadly 等工具自签安装；免费证书 7 天有效。
