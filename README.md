@@ -1,60 +1,102 @@
-#  极核智行 + CarWithin 整合版
+# 极核carplay · 极核智行 + CarWithin 整合版
 
-极核（ZEEHO）AE5i Pro 车主的自用 iOS 客户端：以「极核智行」为主干，第二页替换为 CarWithin 接收端，原投屏模块整套移除，其余三页保持原样。
+极核（ZEEHO）AE5i Pro 车主的自用 iOS 客户端：以「极核智行」为主干，第二页替换为 CarWithin 接收端，把同一台 iPhone 的 CarPlay 投到极核 6.2 寸仪表，并把 ANT BMS、真实续航、锁屏续投、断流回连整合在一起。
 
-- 工程：`JiheDrive`（XcodeGen 生成 xcodeproj，`project.yml` 是唯一来源）
-- 系统：iOS 16.7 起，仅 iPhone，竖屏
-- 包名：`com.liruixin.jihedrive`，显示名 `极核智行`
-- 版本：1.1（build 200）
+> **当前发布：1.35 / 239（稳定版）**
+> 1.36 的「车把按键透传」实车验证无效，已回退，不纳入发布；请以 1.35 为准。
 
-## 四个页面
+## 下载
 
-| 页码 | 页面 | 状态 | 说明 |
-|---|---|---|---|
-| 1 | 车辆 | 原样 | 主视觉、电量玻璃卡、开解锁/寻车/开坐垫、电池胎压、3D 看车、背景设置 |
-| 2 | CarWithin | 替换 | 同机 CarPlay → 极核 6.2 寸仪表（1024×480 H.264），v10 音频配置、BMS 卡片叠加、全屏退出按钮 |
-| 3 | 骑行 | 原样 | 里程概览、轨迹列表与回放 |
-| 4 | 我的 | 原样 | 账号、车辆管理、背景、关于、退出 |
+- Release：[V1.35 稳定版 · 本地续航预估](https://github.com/l85162262-lab/along-zhuan-yong/releases/tag/V1.35)
+- 安装包：`ALong-1.35-本地续航预估-unsigned.ipa`
+- 大小：7,656,456 字节
+- SHA-256：`3FD282797C3F18CA332C9B72430402C8A6C880CDF49F559E557ABDC2F82104DE`
+- 未签名，需用 Sideloadly 等工具自签安装；免费证书 7 天有效。
 
-原「投屏」页的 `MirrorView`、`CarPlayMirror`、`ZeehoMirror`、`JiheDriveMirror` 广播扩展已全部删除，仓库中不再包含对应源码与构建目标。
+## 当前功能总览
 
-## 第二页 CarWithin 关键配置
+### 车辆首页
 
-- 音频：`audioEnabled = true`，删除 media 音频格式，启用 A2DP 允许与抢回；公告通道 6 次 × 2 秒，失败后 60 秒重试
-- 画面：拉帧式 PXC 协议，1024×480 @25fps / 2.5Mbps / Baseline，首帧 IDR
-- BMS：ANT 蓝牙读取，叠加到 `Zeeho62Legacy` 管线的每一帧（手机端与仪表端同时可见），压差/电流/功率同卡显示
-- 全屏：退出按钮无条件创建，不再依赖车机返回键上报
-- 网络：`TDS_WIFI_NAME_DETECTION = NO`，SSID 日志 + 容错预检；Wi-Fi 密码按 SSID 记忆
-- 身份：`certificate.p7b / leaf.cer / private.x963` 随包放在 app 根目录
+- 极核智行原版主页：主视觉、电量玻璃卡、开解锁/寻车/开坐垫、电池与胎压、3D 看车、背景设置。
+- 咖啡页与支付宝二维码保留。
+- 「真实续航预估」卡片：BMS 实时优先，断连时自动切换本地样本。
 
-## 目录
+### CarPlay 投屏
 
-```
-JiheDrive/
-  App/                     JiheDriveApp / RootView / MainTabView / CarWithinTabView
-  CarWithin/               CarWithin 界面层（ReceiverViewController 等）
-  CarWithinCore/           TDSCarKitCore、Crypto C 源码、传输与 ikcp
-  Core/                    Theme、Design、Personalization、Models、AppModel、ZeehoClient
-  Features/                Login / Vehicle / Map / Ride / Settings
-JiheDriveWidget/           桌面小组件（唯一保留的扩展）
-```
+- 同一台 iPhone 的 CarPlay 输出到极核 6.2 寸仪表，1024×488。
+- PXC/Tailing 拉帧、H.264、首帧 IDR、仪表音频通道、全屏退出按钮。
+- 断流自动回连；锁屏继续投屏；画中画预启动；App 回前台自动恢复。
+- 底部控制项已加 104pt 安全区，避免被悬浮标签栏遮挡。
 
-## 构建
+### BMS
 
-仓库内 `source.zip` 是完整源码包，`.github/workflows/build-along.yml` 在 `macos-15-intel` 上解压、`xcodegen generate`、`xcodebuild`（`CODE_SIGNING_ALLOWED=NO`），产出 `ALong-unsigned.ipa`。
+- 蚂蚁 ANT 蓝牙 BMS：冷启动自动连接、断链自动重连、后台保活。
+- 数据有效期 15 秒；回帧间隔 6–15 秒不再误判离线。
+- 电量、压差、电流、功率卡片同时叠加到手机预览和仪表画面。
+- 设置 › 电池与 BMS 可查看实时读数、电芯压差与历史。
 
-- Actions：`https://github.com/l85162262-lab/along-zhuan-yong/actions/workflows/build-along.yml`
-- 产物结构：`Payload/JiheDrive.app`
-- 本地安装：Windows 用 [Sideloadly](https://sideloadly.io/) 自签，免费证书 7 天
+### 真实续航
 
-修改源码后重新打包：在工程根目录执行 `tar -a -c -f source.zip --exclude source.zip --exclude build-workflow.yml .`，覆盖仓库内 `source.zip`，再手动触发 workflow。所有文件名保持 ASCII，否则 macOS 解压会失败。
+- 每下降约 2% 电量保存一段样本：行驶里程、SOC 降幅、起止 SOC、能耗。
+- 按全部有效片段「总里程 ÷ 总 SOC 降幅」加权计算，异常片段自动剔除。
+- 累计放电满 100%（约一次完整循环）且至少 2 段后标记「精准」，此前显示「参考」与学习进度。
+- 1.35 新增：BMS 不在线时，直接用本地保存的样本给出满电预估；云端有电量时再折算当前剩余公里。
+- 样本写入 `Documents/RangeData/range-<VIN>.json` 与 `.csv`，可在「文件」App 查看或导出；重装 App 会保留。
 
-## 已知事项
+### 车型与骑行
 
-- 免费证书签名下 `com.apple.developer.networking.wifi-info` 不生效，SSID 读取回退为日志与手动输入
-- 第二页为 UIKit 控制器嵌入 SwiftUI 分页，底部悬浮导航可能遮住 CarWithin 最底部控件
-- 车锁指令方向、地图坐标基准等原项目待办未改动
+- 极核四车型直选：AE5i Pro、AE8、AE4i Pro+ 等。
+- 车模库、骑行里程概览、轨迹列表与回放。
 
-## 免责
+### 兼容性
 
-非官方客户端，接口与投屏协议随时可能变更；仅供个人自用，不要分发或商用。
+- iOS 16.0 起，仅 iPhone，竖屏。
+- 包名 `com.liruixin.jihedrive.along`，显示名 `极核carplay`。
+- 免费证书下 Wi-Fi SSID 权限不生效，需手动选择或输入 Wi-Fi。
+
+## 版本历史
+
+| 版本 | 主要更新 |
+|---|---|
+| 1.4–1.5 | 早期整合与调试版本 |
+| 1.6 | 首次加入续航预估 |
+| 1.7–1.8 | 坐桶确认流程 |
+| 1.9 | 咖啡页 |
+| 1.10 | 极核 CarPlay 接入 |
+| 1.11 | 续航本地数据 |
+| 1.12 | iOS 16.0 适配；BMS 卡片；本地续航片段与 CSV 导出 |
+| 1.13 | 车模库 |
+| 1.14 | 骑行分析 |
+| 1.15 | CarPlay 断流修复 |
+| 1.16 | 锁屏防崩溃 |
+| 1.17 | 续航数据重装保护 |
+| 1.18–1.21 | 投屏、首帧与恢复链路连续修复 |
+| 1.22 | 锁屏 BMS 保活 |
+| 1.23 | 锁屏续投 |
+| 1.24 | 合入 CarWithin 1.0.6 极核版 |
+| 1.25 | 四车型直选 |
+| 1.26 | AE5i Pro 投屏修复；咖啡页还原 |
+| 1.27–1.28 | 支付宝二维码与纯二维码页面 |
+| 1.29 | AE5i Pro 视频启动修复 |
+| 1.30 | 源画面 480 → 仪表 488 行搬运方案 |
+| 1.31 | 音频能力修复（`/info` 补 `audioFormats`） |
+| 1.32 | 锁屏唤醒闪退修复（`CVPixelBufferPool` + 行拷贝） |
+| 1.33 | BMS 断链重连、CarPlay 自动回连、底部控件遮挡修复 |
+| 1.34 | BMS 冷启动自动连接、数据过期阈值放宽到 15 秒 |
+| 1.35 | 无 BMS 时用本地样本预估真实续航 |
+| 1.36 | 车把按键透传实验版；实车无效，未发布，已回退到 1.35 |
+
+## 工程与构建
+
+- 工程：`JiheDrive`，XcodeGen 生成 `xcodeproj`，`project.yml` 是唯一来源。
+- 源码包：仓库根目录 `source.zip`。
+- CI：`.github/workflows/build-along.yml`，`macos-15-intel` 解压 → `xcodegen generate` → `xcodebuild`（`CODE_SIGNING_ALLOWED=NO`）→ `ALong-unsigned.ipa`。
+- 本地重打包：工程根目录执行 `tar -a -c -f source.zip --exclude source.zip --exclude build-workflow.yml .`，覆盖仓库 `source.zip` 后手动触发 workflow。
+- 所有文件名保持 ASCII，避免 macOS 解压失败。
+
+## 已知限制
+
+- 未签名包必须自签；免费证书 7 天有效。
+- 免费证书下 `com.apple.developer.networking.wifi-info` 不生效，SSID 读取回退为日志与手动输入。
+- 非官方客户端，接口与投屏协议可能随官方变更；仅供个人自用，不要分发或商用。
+- 1.36 的车把按键透传未通过实车验证，相关代码不在 1.35 发布包内。
