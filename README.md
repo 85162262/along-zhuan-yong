@@ -3,7 +3,7 @@
 极核（ZEEHO）AE5i Pro 车主的自用 iOS 客户端：以「极核智行」为主干，第二页替换为 CarWithin 接收端，把同一台 iPhone 的 CarPlay 投到极核 6.2 寸仪表，并把 ANT BMS、真实续航、锁屏续投、断流回连整合在一起。
 
 > **稳定版：1.35.3 / 243**  ·  **按键回传修正版：1.36.0 / 245**
-> 1.36.0 在 [候选分支](https://github.com/85162262/along-zhuan-yong/tree/codex/ae5i-carplay-keys-1.36.0)；本修正版对齐上游 Zeeho 握手能力字段，声明 `supportFunctionEx=0x40000080`，并保留按键事件诊断与逐键绑定。需在 AE5i 实车确认按键事件是否开始回传。
+> 1.36.0 在 [候选分支](https://github.com/85162262/along-zhuan-yong/tree/codex/ae5i-carplay-keys-1.36.0)，[build 245 构建记录](https://github.com/85162262/along-zhuan-yong/actions/runs/46423875490)已通过。修正版对齐上游 Zeeho 握手能力字段，声明 `supportFunctionEx=0x40000080`，并保留按键事件诊断与逐键绑定。需在 AE5i 实车确认按键事件是否开始回传。
 
 ## 下载
 
