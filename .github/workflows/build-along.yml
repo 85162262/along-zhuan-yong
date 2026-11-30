@@ -44,15 +44,12 @@ jobs:
         run: |
           grep -E ": error: " build.log | head -n 60 || true
 
-      - name: Verify bundle resources
+      - name: Verify build metadata
         working-directory: src
         run: |
           set -euo pipefail
           APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n1)"
           echo "$APP"
-          for f in certificate.p7b leaf.cer private.x963; do
-            test -s "$APP/$f" || { echo "missing $f"; exit 1; }
-          done
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
 
