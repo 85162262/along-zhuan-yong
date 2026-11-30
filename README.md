@@ -2,8 +2,8 @@
 
 极核（ZEEHO）AE5i Pro 车主的自用 iOS 客户端：以「极核智行」为主干，第二页替换为 CarWithin 接收端，把同一台 iPhone 的 CarPlay 投到极核 6.2 寸仪表，并把 ANT BMS、真实续航、锁屏续投、断流回连整合在一起。
 
-> **稳定版：1.35.3 / 243**  ·  **按键映射候选版：1.36.0 / 244**
-> 1.36.0 在 [候选分支](https://github.com/85162262/along-zhuan-yong/tree/codex/ae5i-carplay-keys-1.36.0)；[构建记录](https://github.com/85162262/along-zhuan-yong/actions/runs/46419533128)显示原 MFi 身份已从 GitHub Actions Secrets 注入，IPA artifact 加密后上传。包含按键事件诊断与逐键绑定；当前没有可核验的 AE5i 按键码表，需在 AE5i 实车投屏后逐键验证。
+> **稳定版：1.35.3 / 243**  ·  **按键回传修正版：1.36.0 / 245**
+> 1.36.0 在 [候选分支](https://github.com/85162262/along-zhuan-yong/tree/codex/ae5i-carplay-keys-1.36.0)；本修正版对齐上游 Zeeho 握手能力字段，声明 `supportFunctionEx=0x40000080`，并保留按键事件诊断与逐键绑定。需在 AE5i 实车确认按键事件是否开始回传。
 
 ## 下载
 
@@ -27,7 +27,7 @@
 - PXC/Tailing 拉帧、H.264、首帧 IDR、仪表音频通道、全屏退出按钮。
 - 断流自动回连；锁屏继续投屏；画中画预启动；App 回前台自动恢复。
 - 底部控制项已加 104pt 安全区，避免被悬浮标签栏遮挡。
-- 1.36.0 候选版：构建时从 Actions Secrets 注入 MFi 身份；记录 AE5i 会话实际发出的按键码并允许逐键绑定 CarPlay 操作；旋钮/媒体 HID 按下与释放分开发送。
+- 1.36.0/245：构建时从 Actions Secrets 注入 MFi 身份；使用极核扩展握手能力 `supportFunctionEx=0x40000080`；记录 AE5i 会话实际发出的按键码并允许逐键绑定 CarPlay 操作；旋钮/媒体 HID 按下与释放分开发送。
 
 ### BMS
 
