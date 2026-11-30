@@ -3,7 +3,7 @@
 极核（ZEEHO）AE5i Pro 车主的自用 iOS 客户端：以「极核智行」为主干，第二页替换为 CarWithin 接收端，把同一台 iPhone 的 CarPlay 投到极核 6.2 寸仪表，并把 ANT BMS、真实续航、锁屏续投、断流回连整合在一起。
 
 > **稳定版：1.35.3 / 243**  ·  **按键映射候选版：1.36.0 / 244**
-> 1.36.0 在 [候选分支](https://github.com/85162262/along-zhuan-yong/tree/codex/ae5i-carplay-keys-1.36.0)；[未签名 IPA 构建产物](https://github.com/85162262/along-zhuan-yong/actions/runs/46411606051)已生成，artifact 名为 `ALong-unsigned`。包含按键事件诊断与逐键绑定；当前没有可核验的 AE5i 按键码表，需在 AE5i 实车投屏后逐键验证。该分支的构建不内置 MFi 身份文件。
+> 1.36.0 在 [候选分支](https://github.com/85162262/along-zhuan-yong/tree/codex/ae5i-carplay-keys-1.36.0)；构建时从 GitHub Actions Secrets 注入原 MFi 身份，IPA artifact 加密后再下载。包含按键事件诊断与逐键绑定；当前没有可核验的 AE5i 按键码表，需在 AE5i 实车投屏后逐键验证。
 
 ## 下载
 
@@ -27,7 +27,7 @@
 - PXC/Tailing 拉帧、H.264、首帧 IDR、仪表音频通道、全屏退出按钮。
 - 断流自动回连；锁屏继续投屏；画中画预启动；App 回前台自动恢复。
 - 底部控制项已加 104pt 安全区，避免被悬浮标签栏遮挡。
-- 1.36.0 候选版：记录 AE5i 会话实际发出的按键码，并允许逐键绑定 CarPlay 操作；旋钮/媒体 HID 按下与释放分开发送。
+- 1.36.0 候选版：构建时从 Actions Secrets 注入 MFi 身份；记录 AE5i 会话实际发出的按键码并允许逐键绑定 CarPlay 操作；旋钮/媒体 HID 按下与释放分开发送。
 
 ### BMS
 
@@ -112,5 +112,5 @@
 - 免费证书下 `com.apple.developer.networking.wifi-info` 不生效，SSID 读取回退为日志与手动输入。
 - 非官方客户端，接口与投屏协议可能随官方变更；仅供个人自用，不要分发或商用。
 - iOS 不允许普通 App 保证被杀后的精确每日定时；自动签到依赖 App 存活（前台或 CarPlay/锁屏保活），彻底杀掉后只能下次打开补签。
-- 1.36.0 是按键映射候选版，尚未通过 AE5i 实车验证；稳定版仍是 1.35.3。候选版不预设按键码含义，首次使用需投屏时按下实体键，再到「设置 › CarPlay › 车把按键」绑定。候选版构建不内置 MFi 身份；已有安装可读取本机 Keychain，首次安装需自行导入有效身份。
+- 1.36.0 是按键映射候选版，尚未通过 AE5i 实车验证；稳定版仍是 1.35.3。候选版不预设按键码含义，首次使用需投屏时按下实体键，再到「设置 › CarPlay › 车把按键」绑定。身份文件不放在新的源码包中，由 Actions Secrets 在构建时注入；IPA artifact 会加密后上传。
 

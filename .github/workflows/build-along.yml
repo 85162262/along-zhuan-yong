@@ -18,6 +18,34 @@ jobs:
           unzip -q source.zip -d src
           ls src
 
+      - name: Restore MFi identity from Actions secrets
+        working-directory: src
+        env:
+          MFI_CERTIFICATE_P7B_B64: ${{ secrets.MFI_CERTIFICATE_P7B_B64 }}
+          MFI_LEAF_CER_B64: ${{ secrets.MFI_LEAF_CER_B64 }}
+          MFI_PRIVATE_X963_B64: ${{ secrets.MFI_PRIVATE_X963_B64 }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, os
+          from pathlib import Path
+          values = {
+              "certificate.p7b": "MFI_CERTIFICATE_P7B_B64",
+              "leaf.cer": "MFI_LEAF_CER_B64",
+              "private.x963": "MFI_PRIVATE_X963_B64",
+          }
+          directory = Path("JiheDrive/Resources/Identity")
+          directory.mkdir(parents=True, exist_ok=True)
+          for filename, variable in values.items():
+              encoded = os.environ.get(variable, "")
+              if not encoded:
+                  raise SystemExit(f"Missing required Actions secret: {variable}")
+              data = base64.b64decode(encoded, validate=True)
+              if not data:
+                  raise SystemExit(f"Empty identity resource: {filename}")
+              (directory / filename).write_bytes(data)
+          PY
+
       - name: Generate Xcode project
         working-directory: src
         run: |
@@ -44,12 +72,15 @@ jobs:
         run: |
           grep -E ": error: " build.log | head -n 60 || true
 
-      - name: Verify build metadata
+      - name: Verify build metadata and identity
         working-directory: src
         run: |
           set -euo pipefail
           APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n1)"
           echo "$APP"
+          for f in certificate.p7b leaf.cer private.x963; do
+            test -s "$APP/$f" || { echo "missing $f"; exit 1; }
+          done
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
 
@@ -65,11 +96,33 @@ jobs:
           zip -qry ../ALong-unsigned.ipa Payload
           ls -lh ../ALong-unsigned.ipa
 
-      - name: Upload IPA
+      - name: Encrypt IPA artifact
+        working-directory: src
+        env:
+          IPA_ENCRYPTION_KEY_HEX: ${{ secrets.IPA_ENCRYPTION_KEY_HEX }}
+        run: |
+          set -euo pipefail
+          python3 -m venv .encrypt-env
+          .encrypt-env/bin/python -m pip install --quiet cryptography
+          .encrypt-env/bin/python - <<'PY'
+          import os
+          from pathlib import Path
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          source = Path("ALong-unsigned.ipa")
+          key = bytes.fromhex(os.environ.get("IPA_ENCRYPTION_KEY_HEX", ""))
+          if len(key) != 32:
+              raise SystemExit("IPA_ENCRYPTION_KEY_HEX must encode 32 bytes")
+          nonce = os.urandom(12)
+          ciphertext = AESGCM(key).encrypt(nonce, source.read_bytes(), b"ALong-unsigned.ipa")
+          Path("ALong-unsigned.ipa.aesgcm").write_bytes(b"ALONGIPA1" + nonce + ciphertext)
+          source.unlink()
+          PY
+
+      - name: Upload encrypted IPA
         uses: actions/upload-artifact@v4
         with:
-          name: ALong-unsigned
-          path: src/ALong-unsigned.ipa
+          name: ALong-unsigned-encrypted
+          path: src/ALong-unsigned.ipa.aesgcm
           if-no-files-found: error
 
       - name: Upload build log
