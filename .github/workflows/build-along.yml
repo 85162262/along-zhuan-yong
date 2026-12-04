@@ -71,12 +71,15 @@ jobs:
           fi
           command -v ldid
           rm -rf "$APP/_CodeSignature" "$APPEX/_CodeSignature"
-          ldid -S JiheDriveWidget/JiheDriveWidget.entitlements "$APPEX/JiheDriveWidget"
-          ldid -S JiheDrive/JiheDrive.entitlements "$APP/JiheDrive"
+          ldid -SJiheDriveWidget/JiheDriveWidget.entitlements "$APPEX/JiheDriveWidget"
+          ldid -SJiheDrive/JiheDrive.entitlements "$APP/JiheDrive"
           echo "== app entitlements =="
           ldid -e "$APP/JiheDrive"
           echo "== appex entitlements =="
           ldid -e "$APPEX/JiheDriveWidget"
+          for f in "$APP/JiheDrive" "$APPEX/JiheDriveWidget"; do
+            ldid -e "$f" | grep -q "application-groups" || { echo "entitlement missing on $f"; exit 1; }
+          done
           echo "== codesign view =="
           codesign -d --entitlements :- "$APP" 2>/dev/null || true
           codesign -d --entitlements :- "$APPEX" 2>/dev/null || true
@@ -107,3 +110,5 @@ jobs:
           name: build-log
           path: src/build.log
           if-no-files-found: ignore
+
+
