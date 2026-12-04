@@ -60,19 +60,25 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APPEX/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APPEX/Info.plist"
 
-      - name: Embed App Group entitlements (ad-hoc)
+      - name: Embed App Group entitlements (ldid)
         working-directory: src
         run: |
           set -euo pipefail
           APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n1)"
           APPEX="$APP/PlugIns/JiheDriveWidget.appex"
-          codesign --force --sign - --timestamp=none \
-            --entitlements JiheDriveWidget/JiheDriveWidget.entitlements "$APPEX"
-          codesign --force --sign - --timestamp=none \
-            --entitlements JiheDrive/JiheDrive.entitlements "$APP"
+          if ! command -v ldid >/dev/null 2>&1; then
+            brew install ldid || brew install ProcursusTeam/ldid/ldid
+          fi
+          command -v ldid
+          rm -rf "$APP/_CodeSignature" "$APPEX/_CodeSignature"
+          ldid -S JiheDriveWidget/JiheDriveWidget.entitlements "$APPEX/JiheDriveWidget"
+          ldid -S JiheDrive/JiheDrive.entitlements "$APP/JiheDrive"
           echo "== app entitlements =="
-          codesign -d --entitlements :- "$APP" 2>/dev/null || true
+          ldid -e "$APP/JiheDrive"
           echo "== appex entitlements =="
+          ldid -e "$APPEX/JiheDriveWidget"
+          echo "== codesign view =="
+          codesign -d --entitlements :- "$APP" 2>/dev/null || true
           codesign -d --entitlements :- "$APPEX" 2>/dev/null || true
 
       - name: Package unsigned IPA
