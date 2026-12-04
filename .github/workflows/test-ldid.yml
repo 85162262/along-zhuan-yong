@@ -8,12 +8,11 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
-      - name: Probe ldid and codesign entitlements
+      - name: Probe codesign on real iOS binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          if ! command -v ldid >/dev/null 2>&1; then
-            brew install ldid
-          fi
           mkdir -p /tmp/t && cd /tmp/t
           cat > ent.plist <<'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
@@ -25,75 +24,29 @@ jobs:
           </dict>
           </plist>
           EOF
-          cp ent.plist ent.xml
-          cp /bin/ls a
-          file a || true
 
-          for mode in Sattached Sspace Sxml Smerge; do
-            cp a "b_$mode"
-            case $mode in
-              Sattached) ldid -Sent.plist "b_$mode" ;;
-              Sspace) ldid -S ent.plist "b_$mode" ;;
-              Sxml) ldid -Sent.xml "b_$mode" ;;
-              Smerge) ldid -M -Sent.plist "b_$mode" ;;
-            esac
-            echo "== ldid $mode =="
-            ldid -e "b_$mode" || true
-          done
-
-          security create-keychain -p pass build.keychain || true
-          security default-keychain -s build.keychain || true
-          security unlock-keychain -p pass build.keychain || true
+          security create-keychain -p pass build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p pass build.keychain
           openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 1 -nodes \
             -subj "/CN=Test Signer" -addext "keyUsage=digitalSignature" -addext "extendedKeyUsage=codeSigning"
           openssl pkcs12 -export -out id.p12 -inkey key.pem -in cert.pem -passout pass:123456
-          security import id.p12 -k build.keychain -P 123456 -T /usr/bin/codesign || true
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k pass build.keychain || true
-          cp a c
-          echo "== codesign cert sign =="
-          codesign --force --sign "Test Signer" --entitlements ent.plist c 2>&1 || true
-          echo "== codesign cert dump =="
-          codesign -d --entitlements :- c 2>&1 || true
-          echo "== zsign =="
-          if ! command -v zsign >/dev/null 2>&1; then brew install zsign || true; fi
-          if command -v zsign >/dev/null 2>&1; then
-            rm -rf T.app T-signed.app
-            mkdir -p T.app
-            cp /bin/ls T.app/T
-            plutil -create xml1 T.app/Info.plist
-            plutil -insert CFBundleIdentifier -string com.test.T T.app/Info.plist
-            plutil -insert CFBundleExecutable -string T T.app/Info.plist
-            plutil -insert CFBundlePackageType -string APPL T.app/Info.plist
-            zsign -k key.pem -c cert.pem -e ent.plist -o T-signed.app T.app 2>&1 || true
-            codesign -d --entitlements :- T-signed.app/T 2>&1 || true
-          fi
-          echo "== zsign =="
-          if ! command -v zsign >/dev/null 2>&1; then brew install zsign || true; fi
-          if command -v zsign >/dev/null 2>&1; then
-            rm -rf T.app T-signed.app
-            mkdir -p T.app
-            cp /bin/ls T.app/T
-            plutil -create xml1 T.app/Info.plist
-            plutil -insert CFBundleIdentifier -string com.test.T T.app/Info.plist
-            plutil -insert CFBundleExecutable -string T T.app/Info.plist
-            plutil -insert CFBundlePackageType -string APPL T.app/Info.plist
-            zsign -k key.pem -c cert.pem -e ent.plist -o T-signed.app T.app 2>&1 || true
-            codesign -d --entitlements :- T-signed.app/T 2>&1 || true
-          fi          echo "== ldid binary plist =="
-          python3 - <<'PY'
-import plistlib
-d={"com.apple.security.application-groups":["group.com.liruixin.jihedrive"]}
-open('/tmp/t/ent.bin.plist','wb').write(plistlib.dumps(d, fmt=plistlib.FMT_BINARY))
-PY
-          cp a b_bin
-          ldid -S/tmp/t/ent.bin.plist b_bin || true
-          ldid -e b_bin || true
-          echo "== ldid binary plist =="
-          python3 - <<'PY'
-import plistlib
-d={"com.apple.security.application-groups":["group.com.liruixin.jihedrive"]}
-open('/tmp/t/ent.bin.plist','wb').write(plistlib.dumps(d, fmt=plistlib.FMT_BINARY))
-PY
-          cp a b_bin
-          ldid -S/tmp/t/ent.bin.plist b_bin || true
-          ldid -e b_bin || true
+          security import id.p12 -k build.keychain -P 123456 -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k pass build.keychain
+
+          gh run download 47290851856 -n ALong-unsigned -D /tmp/t/ipa --repo "$GITHUB_REPOSITORY"
+          cd /tmp/t/ipa && unzip -q ALong-unsigned.ipa -d x
+          APP=/tmp/t/ipa/x/Payload/JiheDrive.app
+          cp "$APP/JiheDrive" /tmp/t/appbin
+          cp "$APP/PlugIns/JiheDriveWidget.appex/JiheDriveWidget" /tmp/t/appexbin
+
+          echo "== codesign file app =="
+          codesign --force --sign "Test Signer" --entitlements /tmp/t/ent.plist /tmp/t/appbin
+          codesign -d --entitlements :- /tmp/t/appbin
+          echo "== codesign file appex =="
+          codesign --force --sign "Test Signer" --entitlements /tmp/t/ent.plist /tmp/t/appexbin
+          codesign -d --entitlements :- /tmp/t/appexbin
+          echo "== codesign bundle app =="
+          rm -rf "$APP/_CodeSignature" "$APP/PlugIns/JiheDriveWidget.appex/_CodeSignature"
+          codesign --force --sign "Test Signer" --entitlements /tmp/t/ent.plist "$APP"
+          codesign -d --entitlements :- "$APP"
