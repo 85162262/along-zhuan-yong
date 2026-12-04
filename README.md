@@ -2,15 +2,15 @@
 
 极核（ZEEHO）AE5i Pro 车主的自用 iOS 客户端：以「极核智行」为主干，第二页替换为 CarWithin 接收端，把同一台 iPhone 的 CarPlay 投到极核 6.2 寸仪表，并把 ANT BMS、真实续航、锁屏续投、断流回连整合在一起。
 
-> **当前发布：1.35.4 / 244（仪表自动连接版）**
-> 在 1.35.3 基础上只加入 CarWithin 同款「检测到仪表后自动启动」，签到、社区、盲盒等逻辑保持原样。1.36 的「车把按键透传」实车验证无效，已回退，不纳入发布。
+> **当前发布：1.35.5 / 245（Wi-Fi 自动启动版）**
+> 在 1.35.4 基础上把自动启动改成按 Wi-Fi 判断：iPhone 连上预设的仪表 Wi-Fi 就启动本机 CarPlay，不再依赖仪表探测应答。签到、社区、盲盒等逻辑保持原样。
 
 ## 下载
 
-- Release：[V1.35.4 仪表自动连接](https://github.com/85162262/along-zhuan-yong/releases/tag/V1.35.4)
-- 安装包：`ALong-1.35.4-AutoConnect-unsigned.ipa`
-- 大小：7,884,106 字节
-- SHA-256：`84A229F8E274CC6786ABB7ADDB461ECD6D7BCD864CE4E33604E4051B725C4AE0`
+- Release：[V1.35.5 Wi-Fi 自动启动](https://github.com/85162262/along-zhuan-yong/releases/tag/V1.35.5)
+- 安装包：`ALong-1.35.5-WiFiAutoStart-unsigned.ipa`
+- 大小：7,894,776 字节
+- SHA-256：`76659603F79A1D7C282A12E971DE502AED595255355C6AA6ECF31FF88D1AA582`
 - 未签名，需用 Sideloadly 等工具自签安装；免费证书 7 天有效。
 
 ## 当前功能总览
@@ -26,6 +26,7 @@
 - 同一台 iPhone 的 CarPlay 输出到极核 6.2 寸仪表，1024×488。
 - PXC/Tailing 拉帧、H.264、首帧 IDR、仪表音频通道、全屏退出按钮。
 - 断流自动回连；锁屏继续投屏；画中画预启动；App 回前台自动恢复。
+- 「连接预设 Wi-Fi 后自动启动」：App 在前台时，iPhone 连上当前选中的 Wi-Fi 预设就自动启动本机 CarPlay；读取 Wi-Fi 名称需要定位权限，未授权时按保存的网段判断。
 - 「检测到仪表后自动启动」：支持极核、春风 5/6.2 寸、九号、台铃 4.3 寸、首驱 4.3 寸；App 在前台并退出输出设置后，收到仪表应答自动启动。
 - 底部控制项已加 104pt 安全区，避免被悬浮标签栏遮挡。
 
