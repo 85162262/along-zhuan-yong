@@ -64,10 +64,13 @@ jobs:
         working-directory: src
         run: |
           set -euo pipefail
-          APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n1)"
+          ROOT="$PWD"
+          APP_RAW="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n1)"
+          APP="$(cd "$(dirname "$APP_RAW")" && pwd)/$(basename "$APP_RAW")"
           APPEX="$APP/PlugIns/JiheDriveWidget.appex"
           # ad-hoc codesign 会丢弃受限 entitlements（application-groups 变成空数组），
           # 这里现场生成一张自签证书，codesign 才会把 app group 原样写进签名。
+          # 只签可执行文件（绝对路径），和探测脚本里验证通过的方式保持一致。
           security create-keychain -p pass build.keychain || true
           security default-keychain -s build.keychain || true
           security unlock-keychain -p pass build.keychain || true
@@ -79,16 +82,16 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k pass build.keychain || true
           rm -rf "$APP/_CodeSignature" "$APPEX/_CodeSignature"
           codesign --force --sign "JiheDrive Local Signer" \
-            --entitlements JiheDriveWidget/JiheDriveWidget.entitlements "$APPEX"
+            --entitlements "$ROOT/JiheDriveWidget/JiheDriveWidget.entitlements" "$APPEX/JiheDriveWidget"
           codesign --force --sign "JiheDrive Local Signer" \
-            --entitlements JiheDrive/JiheDrive.entitlements "$APP"
+            --entitlements "$ROOT/JiheDrive/JiheDrive.entitlements" "$APP/JiheDrive"
           echo "== app entitlements =="
-          codesign -d --entitlements :- "$APP"
+          codesign -d --entitlements :- "$APP/JiheDrive"
           echo "== appex entitlements =="
-          codesign -d --entitlements :- "$APPEX"
-          for b in "$APP" "$APPEX"; do
-            codesign -d --entitlements :- "$b" 2>/dev/null | grep -q "group.com.liruixin.jihedrive" \
-              || { echo "app group entitlement missing on $b"; exit 1; }
+          codesign -d --entitlements :- "$APPEX/JiheDriveWidget"
+          for f in "$APP/JiheDrive" "$APPEX/JiheDriveWidget"; do
+            codesign -d --entitlements :- "$f" 2>/dev/null | grep -q "group.com.liruixin.jihedrive" \
+              || { echo "app group entitlement missing on $f"; exit 1; }
           done
 
       - name: Package unsigned IPA
