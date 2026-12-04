@@ -1,4 +1,4 @@
-name: test ldid
+name: test signing
 
 on:
   workflow_dispatch:
@@ -6,16 +6,16 @@ on:
 jobs:
   t:
     runs-on: macos-15-intel
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - name: Install and test ldid entitlements
+      - name: Probe ldid and codesign entitlements
         run: |
-          set -euo pipefail
+          set -uo pipefail
           if ! command -v ldid >/dev/null 2>&1; then
-            brew install ldid || brew install ProcursusTeam/ldid/ldid
+            brew install ldid
           fi
-          ldid -v || true
-          cat > /tmp/ent.plist <<'EOF'
+          mkdir -p /tmp/t && cd /tmp/t
+          cat > ent.plist <<'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
@@ -25,9 +25,33 @@ jobs:
           </dict>
           </plist>
           EOF
-          cp /bin/ls /tmp/lstest
-          ldid -S /tmp/ent.plist /tmp/lstest
-          echo "== ldid -e =="
-          ldid -e /tmp/lstest
-          echo "== codesign =="
-          codesign -d --entitlements :- /tmp/lstest 2>/dev/null || true
+          cp ent.plist ent.xml
+          printf 'int main(){return 0;}\n' > a.c
+          clang -target arm64-apple-macos11 -nostdlib -Wl,-e,_main -Wl,-platform_version,macos,11.0,11.0 a.c -o a || clang -arch arm64 -nostdlib -Wl,-e,_main a.c -o a
+          file a || true
+
+          for mode in Sattached Sspace Sxml Smerge; do
+            cp a "b_$mode"
+            case $mode in
+              Sattached) ldid -Sent.plist "b_$mode" ;;
+              Sspace) ldid -S ent.plist "b_$mode" ;;
+              Sxml) ldid -Sent.xml "b_$mode" ;;
+              Smerge) ldid -M -Sent.plist "b_$mode" ;;
+            esac
+            echo "== ldid $mode =="
+            ldid -e "b_$mode" || true
+          done
+
+          security create-keychain -p pass build.keychain || true
+          security default-keychain -s build.keychain || true
+          security unlock-keychain -p pass build.keychain || true
+          openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 1 -nodes \
+            -subj "/CN=Test Signer" -addext "keyUsage=digitalSignature" -addext "extendedKeyUsage=codeSigning"
+          openssl pkcs12 -export -out id.p12 -inkey key.pem -in cert.pem -passout pass:123456
+          security import id.p12 -k build.keychain -P 123456 -T /usr/bin/codesign || true
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k pass build.keychain || true
+          cp a c
+          echo "== codesign cert sign =="
+          codesign --force --sign "Test Signer" --entitlements ent.plist c 2>&1 || true
+          echo "== codesign cert dump =="
+          codesign -d --entitlements :- c 2>&1 || true
