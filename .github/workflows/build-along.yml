@@ -55,6 +55,25 @@ jobs:
           done
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          APPEX="$APP/PlugIns/JiheDriveWidget.appex"
+          test -d "$APPEX" || { echo "missing widget appex"; exit 1; }
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APPEX/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APPEX/Info.plist"
+
+      - name: Embed App Group entitlements (ad-hoc)
+        working-directory: src
+        run: |
+          set -euo pipefail
+          APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n1)"
+          APPEX="$APP/PlugIns/JiheDriveWidget.appex"
+          codesign --force --sign - --timestamp=none \
+            --entitlements JiheDriveWidget/JiheDriveWidget.entitlements "$APPEX"
+          codesign --force --sign - --timestamp=none \
+            --entitlements JiheDrive/JiheDrive.entitlements "$APP"
+          echo "== app entitlements =="
+          codesign -d --entitlements :- "$APP" 2>/dev/null || true
+          echo "== appex entitlements =="
+          codesign -d --entitlements :- "$APPEX" 2>/dev/null || true
 
       - name: Package unsigned IPA
         working-directory: src
