@@ -60,51 +60,6 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APPEX/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APPEX/Info.plist"
 
-      - name: Embed App Group entitlements (self-signed codesign)
-        working-directory: src
-        run: |
-          set -euo pipefail
-          ROOT="$PWD"
-          APP_RAW="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n1)"
-          APP="$(cd "$(dirname "$APP_RAW")" && pwd)/$(basename "$APP_RAW")"
-          APPEX="$APP/PlugIns/JiheDriveWidget.appex"
-          # ad-hoc codesign 会丢弃受限 entitlements（application-groups 变成空数组），
-          # 这里现场生成一张自签证书，codesign 才会把 app group 原样写进签名。
-          # 只签可执行文件（绝对路径），和探测脚本里验证通过的方式保持一致。
-          security create-keychain -p pass "$ROOT/build.keychain" || true
-          security default-keychain -s "$ROOT/build.keychain" || true
-          security unlock-keychain -p pass "$ROOT/build.keychain" || true
-          openssl req -x509 -newkey rsa:2048 -keyout "$ROOT/key.pem" -out "$ROOT/cert.pem" -days 2 -nodes \
-            -subj "/CN=ALong Charge Signer" \
-            -addext "keyUsage=digitalSignature" -addext "extendedKeyUsage=codeSigning"
-          openssl pkcs12 -export -out "$ROOT/id.p12" -inkey "$ROOT/key.pem" -in "$ROOT/cert.pem" -passout pass:123456
-          security import "$ROOT/id.p12" -k "$ROOT/build.keychain" -P 123456 -T /usr/bin/codesign || true
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k pass "$ROOT/build.keychain" || true
-          cat > "$ROOT/ent.plist" <<'EOF'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>com.apple.security.application-groups</key>
-            <array><string>group.com.liruixin.jihedrive</string></array>
-          </dict>
-          </plist>
-          EOF
-          cat "$ROOT/ent.plist"
-          rm -rf "$APP/_CodeSignature" "$APPEX/_CodeSignature"
-          codesign --keychain "$ROOT/build.keychain" --force --sign "ALong Charge Signer" \
-            --entitlements "$ROOT/ent.plist" "$APPEX/JiheDriveWidget"
-          echo "== appex entitlements =="
-          codesign -d --entitlements :- "$APPEX/JiheDriveWidget"
-          codesign --keychain "$ROOT/build.keychain" --force --sign "ALong Charge Signer" \
-            --entitlements "$ROOT/ent.plist" "$APP/JiheDrive"
-          echo "== app entitlements =="
-          codesign -d --entitlements :- "$APP/JiheDrive"
-          for f in "$APP/JiheDrive" "$APPEX/JiheDriveWidget"; do
-            codesign -d --entitlements :- "$f" 2>/dev/null | grep -q "group.com.liruixin.jihedrive" \
-              || { echo "app group entitlement missing on $f"; exit 1; }
-          done
-
       - name: Package unsigned IPA
         working-directory: src
         run: |
