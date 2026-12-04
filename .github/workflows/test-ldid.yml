@@ -54,4 +54,29 @@ jobs:
           codesign --force --sign "Test Signer" --entitlements ent.plist c 2>&1 || true
           echo "== codesign cert dump =="
           codesign -d --entitlements :- c 2>&1 || true
-
+          echo "== zsign =="
+          if ! command -v zsign >/dev/null 2>&1; then brew install zsign || true; fi
+          if command -v zsign >/dev/null 2>&1; then
+            rm -rf T.app T-signed.app
+            mkdir -p T.app
+            cp /bin/ls T.app/T
+            plutil -create xml1 T.app/Info.plist
+            plutil -insert CFBundleIdentifier -string com.test.T T.app/Info.plist
+            plutil -insert CFBundleExecutable -string T T.app/Info.plist
+            plutil -insert CFBundlePackageType -string APPL T.app/Info.plist
+            zsign -k key.pem -c cert.pem -e ent.plist -o T-signed.app T.app 2>&1 || true
+            codesign -d --entitlements :- T-signed.app/T 2>&1 || true
+          fi
+          echo "== zsign =="
+          if ! command -v zsign >/dev/null 2>&1; then brew install zsign || true; fi
+          if command -v zsign >/dev/null 2>&1; then
+            rm -rf T.app T-signed.app
+            mkdir -p T.app
+            cp /bin/ls T.app/T
+            plutil -create xml1 T.app/Info.plist
+            plutil -insert CFBundleIdentifier -string com.test.T T.app/Info.plist
+            plutil -insert CFBundleExecutable -string T T.app/Info.plist
+            plutil -insert CFBundlePackageType -string APPL T.app/Info.plist
+            zsign -k key.pem -c cert.pem -e ent.plist -o T-signed.app T.app 2>&1 || true
+            codesign -d --entitlements :- T-signed.app/T 2>&1 || true
+          fi
