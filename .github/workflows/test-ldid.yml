@@ -79,4 +79,21 @@ jobs:
             plutil -insert CFBundlePackageType -string APPL T.app/Info.plist
             zsign -k key.pem -c cert.pem -e ent.plist -o T-signed.app T.app 2>&1 || true
             codesign -d --entitlements :- T-signed.app/T 2>&1 || true
-          fi
+          fi          echo "== ldid binary plist =="
+          python3 - <<'PY'
+import plistlib
+d={"com.apple.security.application-groups":["group.com.liruixin.jihedrive"]}
+open('/tmp/t/ent.bin.plist','wb').write(plistlib.dumps(d, fmt=plistlib.FMT_BINARY))
+PY
+          cp a b_bin
+          ldid -S/tmp/t/ent.bin.plist b_bin || true
+          ldid -e b_bin || true
+          echo "== ldid binary plist =="
+          python3 - <<'PY'
+import plistlib
+d={"com.apple.security.application-groups":["group.com.liruixin.jihedrive"]}
+open('/tmp/t/ent.bin.plist','wb').write(plistlib.dumps(d, fmt=plistlib.FMT_BINARY))
+PY
+          cp a b_bin
+          ldid -S/tmp/t/ent.bin.plist b_bin || true
+          ldid -e b_bin || true
