@@ -66,3 +66,14 @@ jobs:
           cp /tmp/t/appbin /tmp/t/appbin2
           codesign --force --sign "Test Signer" --entitlements /tmp/t/ent_multi.plist /tmp/t/appbin2
           codesign -d --entitlements :- /tmp/t/appbin2
+          echo "== codesign after remove-signature =="
+          cp /tmp/t/appbin /tmp/t/appbin3
+          codesign --remove-signature /tmp/t/appbin3 || true
+          codesign --force --sign "Test Signer" --entitlements /tmp/t/ent.plist /tmp/t/appbin3
+          codesign -d --entitlements :- /tmp/t/appbin3
+          echo "== codesign after adhoc then cert =="
+          cp /tmp/t/appbin /tmp/t/appbin4
+          codesign --remove-signature /tmp/t/appbin4 || true
+          codesign --force --sign - /tmp/t/appbin4 || true
+          codesign --force --sign "Test Signer" --entitlements /tmp/t/ent.plist /tmp/t/appbin4
+          codesign -d --entitlements :- /tmp/t/appbin4
