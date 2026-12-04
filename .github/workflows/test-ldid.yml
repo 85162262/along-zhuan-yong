@@ -10,7 +10,7 @@ jobs:
     steps:
       - name: Probe ldid and codesign entitlements
         run: |
-          set -uo pipefail
+          set +e
           if ! command -v ldid >/dev/null 2>&1; then
             brew install ldid
           fi
@@ -26,8 +26,7 @@ jobs:
           </plist>
           EOF
           cp ent.plist ent.xml
-          printf 'int main(){return 0;}\n' > a.c
-          clang -target arm64-apple-macos11 -nostdlib -Wl,-e,_main -Wl,-platform_version,macos,11.0,11.0 a.c -o a || clang -arch arm64 -nostdlib -Wl,-e,_main a.c -o a
+          cp /bin/ls a
           file a || true
 
           for mode in Sattached Sspace Sxml Smerge; do
@@ -55,3 +54,4 @@ jobs:
           codesign --force --sign "Test Signer" --entitlements ent.plist c 2>&1 || true
           echo "== codesign cert dump =="
           codesign -d --entitlements :- c 2>&1 || true
+
