@@ -78,9 +78,9 @@ jobs:
           security import id.p12 -k build.keychain -P 123456 -T /usr/bin/codesign || true
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k pass build.keychain || true
           rm -rf "$APP/_CodeSignature" "$APPEX/_CodeSignature"
-          codesign --force --sign "JiheDrive Local Signer" --timestamp=none \
+          codesign --force --sign "JiheDrive Local Signer" \
             --entitlements JiheDriveWidget/JiheDriveWidget.entitlements "$APPEX"
-          codesign --force --sign "JiheDrive Local Signer" --timestamp=none \
+          codesign --force --sign "JiheDrive Local Signer" \
             --entitlements JiheDrive/JiheDrive.entitlements "$APP"
           echo "== app entitlements =="
           codesign -d --entitlements :- "$APP"
@@ -117,5 +117,6 @@ jobs:
           name: build-log
           path: src/build.log
           if-no-files-found: ignore
+
 
 
